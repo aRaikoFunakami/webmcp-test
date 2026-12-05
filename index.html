@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebMCP test</title>
+<p id="status">loading…</p>
+<script type="module">
+const status = document.getElementById('status');
+if (!document.modelContext) {
+  status.textContent = 'WebMCP が無効です（フラグを確認）';
+} else {
+  await document.modelContext.registerTool({
+    name: 'add',
+    description: '2つの数を足す',
+    inputSchema: {
+      type: 'object',
+      properties: { a: { type: 'number' }, b: { type: 'number' } },
+      required: ['a', 'b'],
+    },
+    execute: async ({ a, b }) => {
+      const r = a + b;
+      status.textContent = `${a} + ${b} = ${r}`;
+      return `${r}`;
+    },
+  });
+  status.textContent = 'add ツールを登録しました';
+}
+</script>

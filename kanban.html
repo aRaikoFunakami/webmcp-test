@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WebMCP Kanban</title>
+<style>
+:root { --bg:#f4f5f7; --col:#ebecf0; --card:#fff; --text:#172b4d; --muted:#5e6c84; --accent:#0c66e4; --flash:#fff3b0; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+header { display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: #fff; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0 12px 0 0; }
+#status { margin-left: auto; color: var(--muted); }
+main { display: grid; grid-template-columns: 1fr 280px; gap: 12px; padding: 12px; height: calc(100vh - 54px); }
+#board { display: grid; grid-template-columns: repeat(5, minmax(160px, 1fr)); gap: 10px; overflow: auto; }
+.col { background: var(--col); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; min-height: 0; }
+.col h2 { font-size: 13px; margin: 4px 4px 8px; display: flex; justify-content: space-between; }
+.list { overflow: auto; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.card { background: var(--card); border-radius: 6px; padding: 8px; box-shadow: 0 1px 1px #091e4240; cursor: grab; }
+.card.flash { animation: flash 2s; }
+@keyframes flash { from { background: var(--flash); } }
+.card .t { font-weight: 600; margin-bottom: 6px; }
+.tags { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
+.tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #dfe1e6; }
+.tag.bug { background: #ffd5d2; } .tag.frontend { background: #cce0ff; } .tag.backend { background: #dcfff1; } .tag.feature { background: #f3f0ff; }
+.meta { display: flex; gap: 6px; align-items: center; }
+.meta select { font: inherit; font-size: 12px; }
+.id { color: var(--muted); font-size: 11px; margin-left: auto; }
+.p1 { border-left: 4px solid #e2483d; } .p2 { border-left: 4px solid #f5cd47; } .p3 { border-left: 4px solid #8fb8f6; }
+aside { background: #fff; border-radius: 8px; padding: 8px; overflow: auto; }
+aside h2 { font-size: 13px; margin: 4px; }
+#log { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+#log li { border-bottom: 1px solid #eee; padding: 6px 4px; }
+#log code { background: #f4f5f7; padding: 0 3px; border-radius: 3px; word-break: break-all; }
+#log .err { color: #c9372c; }
+/* AI 操作の見える化: 選択 → 移動先 → 飛んでいく → 着地 */
+.card.selected { background: #e9f2ff; outline: 3px solid var(--accent); outline-offset: -3px; animation: pulse .6s ease-in-out infinite alternate; }
+@keyframes pulse { to { outline-color: #85b8ff; } }
+.col { transition: background .3s, box-shadow .3s; }
+.col.target { background: #e9f2ff; box-shadow: inset 0 0 0 3px var(--accent); }
+.col.target h2 { flex-wrap: wrap; }
+.col.target h2::after { content: '▼ ここへ移動'; flex-basis: 100%; margin-top: 4px; color: var(--accent); }
+.ghost { position: fixed; margin: 0; z-index: 1000; pointer-events: none; box-shadow: 0 14px 28px #091e4255; }
+.card.landed { animation: landed 1.2s; }
+@keyframes landed { from { background: #baf3db; } }
+.card.removing { outline: 3px solid #c9372c; }
+/* AI 操作中のロック表示。操作の遮断は header と #board の inert で行い、ここは見た目だけ */
+#lock { position: fixed; inset: 0; z-index: 900; pointer-events: none; background: #091e4259; box-shadow: inset 0 0 0 5px var(--accent); }
+#lock[hidden] { display: none; }
+.lock-panel { position: fixed; left: 50%; bottom: 24px; translate: -50%; z-index: 1001; width: min(720px, calc(100vw - 32px));
+  background: var(--text); color: #fff; border-radius: 14px; padding: 18px 24px; box-shadow: 0 12px 36px #091e4280; }
+.lock-title { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; }
+.lock-title::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: #4bce97; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+#lockStep { margin-left: auto; font-weight: normal; font-size: 15px; color: #c7d1db; }
+#lockOp { margin-top: 10px; font-size: 18px; }
+#lockTargets { margin: 8px 0 0; padding-left: 22px; font-size: 15px; line-height: 1.6; color: #dfe1e6; max-height: 140px; overflow: auto; }
+.lock-note { margin-top: 10px; font-size: 13px; color: #9fadbc; }
+</style>
+
+<header>
+  <h1>WebMCP Kanban</h1>
+  <input id="q" type="search" placeholder="タイトルで検索">
+  <select id="fAssignee"><option value="">担当: すべて</option></select>
+  <select id="fTag"><option value="">タグ: すべて</option></select>
+  <span id="status">loading…</span>
+</header>
+<main>
+  <div id="board"></div>
+  <aside><h2>AI の操作ログ</h2><ol id="log"></ol></aside>
+</main>
+<div id="lock" hidden>
+  <div class="lock-panel" role="status" aria-live="polite">
+    <div class="lock-title">AI が自動操作中 — 画面をロックしています<span id="lockStep"></span></div>
+    <div id="lockOp"></div>
+    <ul id="lockTargets"></ul>
+    <div class="lock-note">操作が終わると自動でロックが解除されます（右の操作ログは見られます）</div>
+  </div>
+</div>
+
+<script type="module">
+const COLUMNS = ['Backlog', 'Todo', 'In Progress', 'Review', 'Done'];
+const PEOPLE = ['未割当', '佐藤', '鈴木', '高橋', '田中'];
+const TAGS = ['bug', 'feature', 'frontend', 'backend', 'infra', 'docs'];
+const PRIORITIES = ['P1', 'P2', 'P3'];
+
+const SEED = [
+  ['ログイン画面のレイアウト崩れ', 'bug frontend', 'P1'],
+  ['パスワードリセットメールが届かない', 'bug backend', 'P1'],
+  ['ダークモード対応', 'feature frontend', 'P3'],
+  ['CSV エクスポート', 'feature backend', 'P2'],
+  ['API のレート制限', 'feature backend infra', 'P2'],
+  ['検索結果のページングがずれる', 'bug frontend', 'P2'],
+  ['README の更新', 'docs', 'P3'],
+  ['Node.js を 24 に更新', 'infra', 'P2'],
+  ['通知設定画面', 'feature frontend', 'P2'],
+  ['画像アップロードのサイズ制限', 'bug backend', 'P2'],
+  ['E2E テストの追加', 'infra', 'P3'],
+  ['決済エラー時のリトライ', 'bug backend', 'P1'],
+  ['管理画面のロール権限', 'feature backend', 'P1'],
+  ['モバイルでメニューが開かない', 'bug frontend', 'P1'],
+  ['OpenAPI ドキュメント生成', 'docs backend', 'P3'],
+  ['ステージング環境のコスト削減', 'infra', 'P3'],
+  ['タイムゾーン表示の不具合', 'bug frontend', 'P2'],
+  ['2 段階認証', 'feature backend', 'P1'],
+  ['オンボーディングチュートリアル', 'feature frontend', 'P3'],
+  ['監視アラートの閾値見直し', 'infra', 'P2'],
+  ['請求書 PDF の文字化け', 'bug backend', 'P2'],
+  ['アクセシビリティ監査対応', 'frontend', 'P2'],
+  ['DB にインデックス追加', 'backend infra', 'P2'],
+  ['利用規約ページの更新', 'docs', 'P3'],
+  ['カードの並べ替え', 'feature frontend', 'P3'],
+  ['Webhook の再送機能', 'feature backend', 'P2'],
+  ['エラーページのデザイン刷新', 'frontend', 'P3'],
+  ['ログの保存期間設定', 'infra backend', 'P3'],
+  ['お気に入り機能', 'feature frontend backend', 'P2'],
+  ['セッション切れで入力が消える', 'bug frontend', 'P1'],
+  ['バックアップの復元手順書', 'docs infra', 'P2'],
+  ['WebMCP ツールの追加', 'feature frontend', 'P1'],
+];
+
+// ponytail: in-memory only, reload resets the board; add localStorage if state must survive reloads
+let seq = 0;
+let cards = SEED.map(([title, tags, priority], i) => ({
+  id: `T-${++seq}`, title, tags: tags.split(' '), priority,
+  column: COLUMNS[i % COLUMNS.length], assignee: PEOPLE[i % PEOPLE.length],
+}));
+const flashIds = new Set();
+
+// ---------- UI ----------
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const opts = (list, v) => list.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+const byId = (id) => cards.find((c) => c.id === id);
+
+$('#fAssignee').insertAdjacentHTML('beforeend', opts(PEOPLE));
+$('#fTag').insertAdjacentHTML('beforeend', opts(TAGS));
+
+function cardEl(c) {
+  const el = document.createElement('article');
+  el.className = `card ${c.priority.toLowerCase()}${flashIds.has(c.id) ? ' flash' : ''}`;
+  el.draggable = true;
+  el.dataset.id = c.id;
+  el.innerHTML = `<div class="t">${esc(c.title)}</div>
+    <div class="tags">${c.tags.map((t) => `<span class="tag ${esc(t)}">${esc(t)}</span>`).join('')}</div>
+    <div class="meta">
+      <select data-f="assignee" aria-label="担当">${opts(PEOPLE, c.assignee)}</select>
+      <select data-f="priority" aria-label="優先度">${opts(PRIORITIES, c.priority)}</select>
+      <span class="id">${c.id}</span>
+    </div>`;
+  return el;
+}
+
+function render() {
+  const q = $('#q').value.trim(), fa = $('#fAssignee').value, ft = $('#fTag').value;
+  const visible = (c) => (!q || c.title.includes(q)) && (!fa || c.assignee === fa) && (!ft || c.tags.includes(ft));
+  $('#board').replaceChildren(...COLUMNS.map((col) => {
+    const items = cards.filter((c) => c.column === col);
+    const el = document.createElement('section');
+    el.className = 'col';
+    el.dataset.col = col;
+    el.innerHTML = `<h2><span>${col}</span><span>${items.length}</span></h2><div class="list"></div>`;
+    el.querySelector('.list').append(...items.filter(visible).map(cardEl));
+    return el;
+  }));
+  flashIds.clear();
+}
+
+const board = $('#board');
+board.addEventListener('change', (e) => {
+  const c = byId(e.target.closest('.card').dataset.id);
+  c[e.target.dataset.f] = e.target.value;
+  render();
+});
+board.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', e.target.dataset.id));
+board.addEventListener('dragover', (e) => { if (e.target.closest('.col')) e.preventDefault(); });
+board.addEventListener('drop', (e) => {
+  const col = e.target.closest('.col');
+  if (!col) return;
+  e.preventDefault();
+  byId(e.dataTransfer.getData('text/plain')).column = col.dataset.col;
+  render();
+});
+for (const s of ['#q', '#fAssignee', '#fTag']) $(s).addEventListener('input', render);
+render();
+
+// ---------- WebMCP ----------
+if (!document.modelContext) {
+  $('#status').textContent = 'WebMCP が無効です（フラグを確認）';
+} else {
+  // AI から来た入力は信用しない: スキーマに書いた値の範囲を実行時にも確認する
+  const check = (v, list, name) => {
+    if (v !== undefined && !list.includes(v)) throw new Error(`${name} は ${list.join(' / ')} のいずれかを指定してください`);
+  };
+  const pick = (ids) => {
+    if (!Array.isArray(ids) || ids.length === 0) throw new Error('ids を 1 件以上指定してください');
+    const found = ids.map(byId).filter(Boolean);
+    return { found, notFound: ids.filter((id) => !byId(id)) };
+  };
+  const touch = (list) => list.forEach((c) => flashIds.add(c.id));
+
+  // ---- AI 操作の見える化 ----
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
+  const cardNode = (id) => board.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  const colNode = (col) => board.querySelector(`.col[data-col="${CSS.escape(col)}"]`);
+  // ---- AI 操作中のロック ----
+  // AI はツールを連続で呼ぶので、呼び出しの合間にロックが外れてちらつかないよう、終了後 1.5 秒は待つ
+  let unlockTimer, step = 0;
+  const lock = () => {
+    clearTimeout(unlockTimer);
+    $('header').inert = board.inert = true; // クリック・ドラッグ・キーボード操作を止める
+    $('#lock').hidden = false;
+    $('#lockStep').textContent = `ステップ ${++step}`;
+  };
+  const unlock = () => {
+    busy('次の操作を待っています…');
+    unlockTimer = setTimeout(() => {
+      $('header').inert = board.inert = false;
+      $('#lock').hidden = true;
+      step = 0;
+    }, 1500);
+  };
+  // いま何をしているかと、対象カードを表示する
+  const busy = (text, list = []) => {
+    $('#lockOp').textContent = text;
+    $('#lockTargets').replaceChildren(...list.map((c) => {
+      const li = document.createElement('li');
+      li.textContent = `${c.id} ${c.title}`;
+      return li;
+    }));
+  };
+  // カードに選択枠を付ける（フィルタで非表示のカードは対象外）
+  const select = (list) => list.map((c) => cardNode(c.id)).filter(Boolean).forEach((el) => {
+    el.classList.add('selected');
+    el.scrollIntoView({ block: 'nearest' });
+  });
+
+  // 選択 → 移動先の列を強調 → カードが飛んでいく → 着地
+  async function flyTo(found, column) {
+    select(found);
+    colNode(column)?.classList.add('target');
+    await sleep(900);
+    const from = new Map(found.map((c) => [c.id, cardNode(c.id)?.getBoundingClientRect()]));
+    found.forEach((c) => { c.column = column; });
+    render();
+    colNode(column)?.classList.add('target');
+    if (reduceMotion) return;
+    // .list は overflow:auto で列をまたぐ transform が切れるので、body 直下の複製（ghost）を飛ばす
+    await Promise.all(found.map(async (c, i) => {
+      const el = cardNode(c.id), a = from.get(c.id);
+      if (!el || !a) return;
+      el.scrollIntoView({ block: 'nearest' });
+      const b = el.getBoundingClientRect();
+      const ghost = el.cloneNode(true);
+      ghost.classList.add('ghost', 'selected');
+      Object.assign(ghost.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px` });
+      document.body.append(ghost);
+      el.style.visibility = 'hidden';
+      const dx = b.left - a.left, dy = b.top - a.top;
+      await ghost.animate([
+        { transform: 'none' },
+        { transform: `translate(${dx / 2}px, ${dy / 2 - 60}px) rotate(4deg) scale(1.08)`, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px)` },
+      ], { duration: 900, delay: i * 150, easing: 'ease-in-out', fill: 'forwards' }).finished;
+      ghost.remove();
+      el.style.visibility = '';
+      el.classList.add('landed');
+    }));
+    await sleep(800);
+    colNode(column)?.classList.remove('target');
+  }
+
+  const view = ({ id, title, column, assignee, priority, tags }) => ({ id, title, column, assignee, priority, tags });
+  const ids = { type: 'array', items: { type: 'string' }, minItems: 1, description: 'カード ID（例: T-3）の配列' };
+
+  const tools = [
+    {
+      name: 'list_cards',
+      description: 'カンバンのカードを検索する。条件を省略すると全件。カードの移動や更新の前に ID を調べるのに使う。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          column: { type: 'string', enum: COLUMNS },
+          assignee: { type: 'string', enum: PEOPLE },
+          tag: { type: 'string', enum: TAGS },
+          priority: { type: 'string', enum: PRIORITIES },
+          query: { type: 'string', description: 'タイトルの部分一致' },
+        },
+      },
+      annotations: { readOnlyHint: true, untrustedContentHint: true },
+      execute: ({ column, assignee, tag, priority, query } = {}) => {
+        check(column, COLUMNS, 'column'); check(assignee, PEOPLE, 'assignee');
+        check(tag, TAGS, 'tag'); check(priority, PRIORITIES, 'priority');
+        const cond = Object.entries({ column, assignee, tag, priority, query }).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`);
+        const hit = cards.filter((c) => (!column || c.column === column) && (!assignee || c.assignee === assignee)
+          && (!tag || c.tags.includes(tag)) && (!priority || c.priority === priority) && (!query || c.title.includes(query)));
+        render();
+        busy(`カードを検索（${cond.join(', ') || '全件'}）→ ${hit.length} 件`, hit);
+        select(hit); // 見つかったカードを選択状態で見せる（AI は待たせない）
+        return { count: hit.length, cards: hit.map(view) };
+      },
+    },
+    {
+      name: 'move_cards',
+      description: '複数のカードをまとめて別の列に移動する。',
+      inputSchema: {
+        type: 'object',
+        properties: { ids, column: { type: 'string', enum: COLUMNS } },
+        required: ['ids', 'column'],
+      },
+      execute: async ({ ids, column }) => {
+        check(column, COLUMNS, 'column');
+        const { found, notFound } = pick(ids);
+        render();
+        busy(`${found.length} 枚を「${column}」へ移動中…`, found);
+        await flyTo(found, column);
+        return { moved: found.map((c) => c.id), notFound };
+      },
+    },
+    {
+      name: 'update_cards',
+      description: '複数のカードの担当・優先度・タグをまとめて変更する。指定した項目だけ変わる。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          ids,
+          assignee: { type: 'string', enum: PEOPLE },
+          priority: { type: 'string', enum: PRIORITIES },
+          addTags: { type: 'array', items: { type: 'string', enum: TAGS } },
+          removeTags: { type: 'array', items: { type: 'string', enum: TAGS } },
+        },
+        required: ['ids'],
+      },
+      execute: async ({ ids, assignee, priority, addTags = [], removeTags = [] }) => {
+        check(assignee, PEOPLE, 'assignee'); check(priority, PRIORITIES, 'priority');
+        [...addTags, ...removeTags].forEach((t) => check(t, TAGS, 'tag'));
+        const { found, notFound } = pick(ids);
+        render();
+        const changes = [assignee && `担当 → ${assignee}`, priority && `優先度 → ${priority}`,
+          addTags.length && `タグ追加 ${addTags.join(', ')}`, removeTags.length && `タグ削除 ${removeTags.join(', ')}`].filter(Boolean);
+        busy(`${found.length} 枚を更新中…（${changes.join('、') || '変更なし'}）`, found);
+        select(found);
+        await sleep(700);
+        for (const c of found) {
+          if (assignee) c.assignee = assignee;
+          if (priority) c.priority = priority;
+          c.tags = [...new Set([...c.tags, ...addTags])].filter((t) => !removeTags.includes(t));
+        }
+        touch(found);
+        render();
+        return { updated: found.map(view), notFound };
+      },
+    },
+    {
+      name: 'create_cards',
+      description: 'カードをまとめて作成する。column 省略時は Backlog、priority は P3、assignee は 未割当。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          cards: {
+            type: 'array', minItems: 1, maxItems: 50,
+            items: {
+              type: 'object',
+              properties: {
+                title: { type: 'string', maxLength: 100 },
+                column: { type: 'string', enum: COLUMNS },
+                assignee: { type: 'string', enum: PEOPLE },
+                priority: { type: 'string', enum: PRIORITIES },
+                tags: { type: 'array', items: { type: 'string', enum: TAGS } },
+              },
+              required: ['title'],
+            },
+          },
+        },
+        required: ['cards'],
+      },
+      execute: ({ cards: input }) => {
+        if (!Array.isArray(input) || input.length === 0 || input.length > 50) throw new Error('cards は 1〜50 件で指定してください');
+        const made = input.map(({ title, column = 'Backlog', assignee = '未割当', priority = 'P3', tags = [] }) => {
+          if (typeof title !== 'string' || !title.trim() || title.length > 100) throw new Error('title は 1〜100 文字で指定してください');
+          check(column, COLUMNS, 'column'); check(assignee, PEOPLE, 'assignee'); check(priority, PRIORITIES, 'priority');
+          tags.forEach((t) => check(t, TAGS, 'tag'));
+          return { id: `T-${++seq}`, title: title.trim(), column, assignee, priority, tags: [...new Set(tags)] };
+        });
+        busy(`${made.length} 枚を作成`, made);
+        cards.push(...made);
+        touch(made);
+        render();
+        made.map((c) => cardNode(c.id)).filter(Boolean).forEach((el) => el.scrollIntoView({ block: 'nearest' }));
+        return { created: made.map(view) };
+      },
+    },
+    {
+      name: 'delete_cards',
+      description: 'カードを削除する。元に戻せないので、利用者が削除を明示的に頼んだときだけ使う。',
+      inputSchema: { type: 'object', properties: { ids }, required: ['ids'] },
+      annotations: { consequentialHint: true },
+      execute: async ({ ids }) => {
+        const { found, notFound } = pick(ids);
+        render();
+        busy(`${found.length} 枚を削除中…`, found);
+        const els = found.map((c) => cardNode(c.id)).filter(Boolean);
+        els.forEach((el) => el.classList.add('removing'));
+        await sleep(700);
+        if (!reduceMotion) {
+          await Promise.all(els.map((el) => el.animate(
+            [{ opacity: 1 }, { opacity: 0, transform: 'scale(.8)' }], { duration: 400, fill: 'forwards' }).finished));
+        }
+        cards = cards.filter((c) => !found.includes(c));
+        render();
+        return { deleted: found.map((c) => c.id), notFound };
+      },
+    },
+  ];
+
+  const log = (name, input, text, isErr) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<b>${name}</b> ${new Date().toLocaleTimeString()}<br><code>${esc(JSON.stringify(input))}</code><br>
+      <span class="${isErr ? 'err' : ''}">→ ${esc(text.length > 160 ? text.slice(0, 160) + '…' : text)}</span>`;
+    $('#log').prepend(li);
+  };
+
+  for (const t of tools) {
+    await document.modelContext.registerTool({
+      ...t,
+      execute: async (input) => {
+        lock();
+        busy(`${t.name} を実行中…`);
+        try {
+          const out = JSON.stringify(await t.execute(input));
+          log(t.name, input, out);
+          return out;
+        } catch (e) {
+          log(t.name, input, e.message, true);
+          throw e;
+        } finally {
+          unlock();
+        }
+      },
+    });
+  }
+  $('#status').textContent = `WebMCP: ${tools.length} ツールを登録済み`;
+}
+</script>
