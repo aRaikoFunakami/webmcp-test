@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="680" viewBox="0 0 680 680">
-<title>Atlassian の MCP サーバー（Jira）と WebMCP の比較</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="664" viewBox="0 0 680 664">
+<title>Jira の MCP サーバーと WebMCP の比較</title>
 <style>
 text{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
 .th{font-size:14px;font-weight:600;fill:#222}
@@ -11,8 +11,8 @@ text{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans
 .dash{fill:none;stroke:#999;stroke-width:0.8;stroke-dasharray:4 4}
 </style>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#666" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
-<rect width="680" height="680" fill="#fff"/>
-<text class="th" x="225" y="34" text-anchor="middle">Jira（Atlassian の MCP サーバー）</text>
+<rect width="680" height="664" fill="#fff"/>
+<text class="th" x="225" y="34" text-anchor="middle">Jira の MCP サーバー</text>
 <text class="th" x="500" y="34" text-anchor="middle">WebMCP</text>
 <rect class="dash" x="90" y="50" width="582" height="140" rx="12"/>
 <rect class="dash" x="90" y="202" width="582" height="304" rx="12"/>
@@ -27,7 +27,7 @@ text{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans
 <!-- Jira column -->
 <g class="c-purple"><rect x="145" y="66" width="92" height="44" rx="8"/><text class="th" x="191" y="81" text-anchor="middle" dominant-baseline="central">LLM</text><text class="ts" x="191" y="97" text-anchor="middle" dominant-baseline="central">ツールを選ぶ</text></g>
 <g class="box"><rect x="253" y="66" width="92" height="44" rx="8"/><text class="th" x="299" y="88" text-anchor="middle" dominant-baseline="central">Jira</text></g>
-<g class="c-teal"><rect x="253" y="130" width="92" height="44" rx="8"/><text class="th" style="font-size:12px" x="299" y="145" text-anchor="middle" dominant-baseline="central">MCP サーバー</text><text class="ts" x="299" y="161" text-anchor="middle" dominant-baseline="central">Atlassian 提供</text></g>
+<g class="c-teal"><rect x="253" y="130" width="92" height="44" rx="8"/><text class="th" style="font-size:12px" x="299" y="145" text-anchor="middle" dominant-baseline="central">MCP サーバー</text><text class="ts" x="299" y="161" text-anchor="middle" dominant-baseline="central">公式</text></g>
 <g class="box"><rect x="145" y="230" width="160" height="44" rx="8"/><text class="th" x="225" y="245" text-anchor="middle" dominant-baseline="central">Claude Code</text><text class="ts" x="225" y="261" text-anchor="middle" dominant-baseline="central">MCP クライアント</text></g>
 <g class="box"><rect x="185" y="536" width="120" height="44" rx="8"/><text class="th" x="245" y="558" text-anchor="middle" dominant-baseline="central">ユーザー</text></g>
 <line x1="191" y1="112" x2="191" y2="228" class="arr" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
@@ -60,7 +60,6 @@ text{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans
 <path d="M420 262 L408 262 L408 552 L458 552" class="arr" marker-end="url(#arrow)"/>
 <text class="ts" x="433" y="546" text-anchor="middle">返答</text>
 
-<text class="ts" x="8" y="632">Atlassian の MCP サーバーはクラウドで動き、Claude Code は HTTP で直接つなぐ</text>
-<text class="ts" x="8" y="650">PC 上で動くコミュニティ製の MCP サーバーもある（例：sooperset/mcp-atlassian）</text>
-<text class="ts" x="8" y="668">WebMCP のブラウザ組み込みエージェントは Chrome 158 では未確認</text>
+<text class="ts" x="8" y="632">Jira の公式の MCP サーバーはクラウドで動き、Claude Code は HTTP で直接つなぐ</text>
+<text class="ts" x="8" y="650">WebMCP のブラウザ組み込みエージェントは Chrome 158 では未確認</text>
 </svg>
