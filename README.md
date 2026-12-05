@@ -23,15 +23,19 @@ Chrome の **WebMCP**（`document.modelContext`）で、Web ページの機能�
 
 ## 動かし方
 
-1. ページを配信します。
+必要なもの：Python 3（配信用）。Claude Code から呼ぶ場合は、Claude Code と Node.js（chrome-devtools-mcp を `npx` で起動するため）も必要です。
+
+1. リポジトリをクローンして、ページを配信します。ES モジュールを使っているので、`file://` で直接開くと読み込めません。
 
    ```bash
+   git clone https://github.com/aRaikoFunakami/webmcp-test.git
+   cd webmcp-test
    python3 -m http.server 8765
    ```
 
 2. 次のどちらかの方法で、WebMCP が有効な Chrome から開きます。
    - **手動で試す**：Chrome（158 以降）で `chrome://flags/#enable-webmcp-testing` を Enabled にして再起動し、`http://localhost:8765/kanban.html` を開きます。DevTools の Application → WebMCP パネルからツールを実行できます。
-   - **Claude Code から呼ぶ**：このフォルダで Claude Code を起動し、`.mcp.json` の `chrome-devtools` サーバーを承認します。そのあと、たとえば「localhost:8765/kanban.html を開いて、P1 のバグを In Progress に移して」と頼みます。
+   - **Claude Code から呼ぶ**：別のターミナルで同じフォルダに移動して Claude Code を起動し、`.mcp.json` の `chrome-devtools` サーバーを承認します。そのあと、たとえば「localhost:8765/kanban.html を開いて、P1 のバグを In Progress に移して」と頼みます。chrome-devtools-mcp が WebMCP を有効にした Chrome を一時プロファイルで起動するので、`chrome://flags` の変更は不要です。
 
 ## kanban.html のツール
 
