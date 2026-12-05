@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>MCP と WebMCP の処理の流れ</title>
-<style>html,body{margin:0;background:#fff}</style>
+<style>html,body{margin:0;background:#0b1020}</style>
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="760" viewBox="0 0 680 760">
 <title>Atlassian の MCP サーバー（Jira）と WebMCP の比較</title>
 <style>
@@ -13,7 +13,19 @@ text{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans
 .dash{fill:none;stroke:#999;stroke-width:0.8;stroke-dasharray:4 4}
 rect.hl{stroke:#E8590C!important;stroke-width:3!important}
 .cap{font-size:13px;fill:#222}.capn{font-size:13px;font-weight:600;fill:#534AB7}
+/* ネオン調のダークテーマ */
+svg>rect:first-of-type{fill:#0b1020}
+.th{fill:#e6e9f5}.ts{fill:#8f99ba}
+.box rect{fill:#141b31;stroke:#2e3a60}
+.c-purple rect{fill:#1d1842;stroke:#7c6cf0}.c-purple text{fill:#cbc3ff}
+.c-teal rect{fill:#0d2b27;stroke:#2fb894}.c-teal text{fill:#8ff0cf}
+.arr{stroke:#3a466e}marker path{stroke:#5a6690}
+.dash{stroke:#2e3a60}
+rect.hl{stroke:#ffb347!important;stroke-width:2.5!important;filter:url(#glow)}
+.cap{fill:#e6e9f5}.capn{fill:#ffb347}
 </style>
+<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter></defs>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#666" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
 <rect width="680" height="760" fill="#fff"/>
 <text class="th" x="225" y="34" text-anchor="middle">Jira（Atlassian の MCP サーバー）</text>
@@ -67,7 +79,7 @@ rect.hl{stroke:#E8590C!important;stroke-width:3!important}
 <text class="ts" x="8" y="700">Atlassian の MCP サーバーはクラウドで動き、Claude Code は HTTP で直接つなぐ</text>
 <text class="ts" x="8" y="718">PC 上で動くコミュニティ製の MCP サーバーもある（例：sooperset/mcp-atlassian）</text>
 <text class="ts" x="8" y="736">WebMCP のブラウザ組み込みエージェントは Chrome 158 では未確認</text>
-<line x1="8" y1="604" x2="672" y2="604" stroke="#ddd"/>
+<line x1="8" y1="604" x2="672" y2="604" stroke="#2e3a60"/>
 <text class="capn" id="stepn" x="8" y="628"></text>
 <text class="cap" id="capL" x="100" y="628"></text>
 <text class="cap" id="capR" x="390" y="628"></text>
@@ -121,21 +133,43 @@ const along = (pts, f) => {
     d -= seg[i];
   }
 };
-function show(i, f) {
+const partial = (pts, f) => {
+  const out = [pts[0]], seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+  let d = f * seg.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < seg.length && d > 0; i++) {
+    const k = seg[i] ? Math.min(d / seg[i], 1) : 1;
+    out.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k]);
+    d -= seg[i];
+  }
+  return out;
+};
+const el = (tag, attrs) => {
+  const e = document.createElementNS(NS, tag);
+  Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+  return e;
+};
+// f: 移動の進み具合（0〜1）、h: 到着後の停止時間の進み具合（0〜1）
+function show(i, f, h = 0) {
   const s = steps[i];
   document.getElementById('stepn').textContent = `${i + 1}/${steps.length} ${s.name}`;
   setCap('capL', s.l.cap); setCap('capR', s.r.cap);
   rects.forEach((r) => r.classList.remove('hl'));
   [...s.l.hl, ...s.r.hl].forEach((p) => rectAt(p)?.classList.add('hl'));
   dotsG.innerHTML = '';
-  for (const [side, color] of [[s.l, '#534AB7'], [s.r, '#0F6E56']]) {
+  for (const [side, color] of [[s.l, '#a78bfa'], [s.r, '#34d399']]) {
     side.dots.forEach((d) => {
       const { pts, start = 0 } = Array.isArray(d) ? { pts: d } : d;
       if (f < start) return;
-      const [x, y] = along(pts, Math.min((f - start) / (1 - start), 1));
-      const c = document.createElementNS(NS, 'circle');
-      Object.entries({ cx: x, cy: y, r: 7, fill: color, stroke: '#fff', 'stroke-width': 2 }).forEach(([k, v]) => c.setAttribute(k, v));
-      dotsG.append(c);
+      const trail = partial(pts, Math.min((f - start) / (1 - start), 1));
+      const [x, y] = trail.at(-1);
+      const line = trail.map((p) => p.join(',')).join(' ');
+      dotsG.append(
+        el('polyline', { points: line, fill: 'none', stroke: color, 'stroke-width': 6, opacity: 0.35, filter: 'url(#blur)', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+        el('polyline', { points: line, fill: 'none', stroke: color, 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+        el('circle', { cx: x, cy: y, r: 13, fill: color, opacity: 0.55, filter: 'url(#blur)' }),
+        el('circle', { cx: x, cy: y, r: 5.5, fill: '#fff' }),
+      );
+      if (h > 0) dotsG.append(el('circle', { cx: x, cy: y, r: 6 + 22 * h, fill: 'none', stroke: color, 'stroke-width': 2, opacity: 1 - h }));
     });
   }
 }
@@ -146,7 +180,8 @@ function tick(now) {
   const t = now - t0, per = MOVE + HOLD;
   const i = Math.floor(t / per);
   if (i >= steps.length) { show(steps.length - 1, 1); if (t < steps.length * per + END) requestAnimationFrame(tick); else { t0 = undefined; requestAnimationFrame(tick); } return; }
-  show(i, ease(Math.min((t % per) / MOVE, 1)));
+  const u = t % per;
+  show(i, ease(Math.min(u / MOVE, 1)), Math.max((u - MOVE) / HOLD, 0));
   requestAnimationFrame(tick);
 }
 show(0, 0);
