@@ -1,0 +1,155 @@
+<!doctype html><meta charset="utf-8"><title>MCP と WebMCP の処理の流れ</title>
+<style>html,body{margin:0;background:#fff}</style>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="760" viewBox="0 0 680 760">
+<title>Atlassian の MCP サーバー（Jira）と WebMCP の比較</title>
+<style>
+text{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+.th{font-size:14px;font-weight:600;fill:#222}
+.ts{font-size:12px;fill:#555}
+.box rect{fill:#f3f3f1;stroke:#888}
+.c-purple rect{fill:#EEEDFE;stroke:#534AB7}.c-purple text{fill:#3C3489}
+.c-teal rect{fill:#E1F5EE;stroke:#0F6E56}.c-teal text{fill:#085041}
+.arr{stroke:#666;stroke-width:1.5;fill:none}
+.dash{fill:none;stroke:#999;stroke-width:0.8;stroke-dasharray:4 4}
+rect.hl{stroke:#E8590C!important;stroke-width:3!important}
+.cap{font-size:13px;fill:#222}.capn{font-size:13px;font-weight:600;fill:#534AB7}
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#666" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="680" height="760" fill="#fff"/>
+<text class="th" x="225" y="34" text-anchor="middle">Jira（Atlassian の MCP サーバー）</text>
+<text class="th" x="500" y="34" text-anchor="middle">WebMCP</text>
+<rect class="dash" x="90" y="50" width="582" height="140" rx="12"/>
+<rect class="dash" x="90" y="202" width="582" height="304" rx="12"/>
+<text class="th" x="8" y="72">クラウド</text>
+<text class="th" x="8" y="224">PC</text>
+<text class="ts" x="8" y="256">指示する所</text>
+<text class="ts" x="8" y="328">中継</text>
+<text class="ts" x="8" y="400">ツール</text>
+<text class="ts" x="8" y="472">画面</text>
+<text class="ts" x="8" y="562">ユーザー</text>
+
+<!-- Jira column -->
+<g class="c-purple"><rect x="145" y="66" width="92" height="44" rx="8"/><text class="th" x="191" y="81" text-anchor="middle" dominant-baseline="central">LLM</text><text class="ts" x="191" y="97" text-anchor="middle" dominant-baseline="central">ツールを選ぶ</text></g>
+<g class="box"><rect x="253" y="66" width="92" height="44" rx="8"/><text class="th" x="299" y="88" text-anchor="middle" dominant-baseline="central">Jira</text></g>
+<g class="c-teal"><rect x="253" y="130" width="92" height="44" rx="8"/><text class="th" style="font-size:12px" x="299" y="145" text-anchor="middle" dominant-baseline="central">MCP サーバー</text><text class="ts" x="299" y="161" text-anchor="middle" dominant-baseline="central">Atlassian 提供</text></g>
+<g class="box"><rect x="145" y="230" width="160" height="44" rx="8"/><text class="th" x="225" y="245" text-anchor="middle" dominant-baseline="central">Claude Code</text><text class="ts" x="225" y="261" text-anchor="middle" dominant-baseline="central">MCP クライアント</text></g>
+<g class="box"><rect x="185" y="536" width="120" height="44" rx="8"/><text class="th" x="245" y="558" text-anchor="middle" dominant-baseline="central">ユーザー</text></g>
+<line x1="191" y1="112" x2="191" y2="228" class="arr" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<line x1="299" y1="228" x2="299" y2="176" class="arr" marker-end="url(#arrow)"/>
+<text class="ts" x="305" y="220">HTTP</text>
+<line x1="299" y1="128" x2="299" y2="112" class="arr" marker-end="url(#arrow)"/>
+<path d="M185 566 L121 566 L121 246 L143 246" class="arr" marker-end="url(#arrow)"/>
+<text class="ts" x="153" y="596" text-anchor="middle">指示</text>
+<path d="M145 262 L133 262 L133 552 L183 552" class="arr" marker-end="url(#arrow)"/>
+<text class="ts" x="158" y="546" text-anchor="middle">返答</text>
+
+<!-- WebMCP column -->
+<g class="c-purple"><rect x="420" y="66" width="92" height="44" rx="8"/><text class="th" x="466" y="81" text-anchor="middle" dominant-baseline="central">LLM</text><text class="ts" x="466" y="97" text-anchor="middle" dominant-baseline="central">ツールを選ぶ</text></g>
+<rect class="dash" x="528" y="66" width="92" height="44" rx="8"/><text class="th" x="574" y="81" text-anchor="middle" dominant-baseline="central">サーバー</text><text class="ts" x="574" y="97" text-anchor="middle" dominant-baseline="central">アプリにあれば</text>
+<g class="box"><rect x="420" y="230" width="160" height="44" rx="8"/><text class="th" x="500" y="245" text-anchor="middle" dominant-baseline="central">エージェント UI</text><text class="ts" x="500" y="261" text-anchor="middle" dominant-baseline="central">ブラウザに組み込み</text></g>
+<g class="box"><rect x="420" y="302" width="160" height="44" rx="8"/><text class="th" x="500" y="317" text-anchor="middle" dominant-baseline="central">ブラウザ本体</text><text class="ts" x="500" y="333" text-anchor="middle" dominant-baseline="central">ページのツールを呼ぶ</text></g>
+<g class="c-teal"><rect x="420" y="374" width="160" height="44" rx="8"/><text class="th" x="500" y="389" text-anchor="middle" dominant-baseline="central">ページ内のツール</text><text class="ts" x="500" y="405" text-anchor="middle" dominant-baseline="central">document.modelContext</text></g>
+<g class="box"><rect x="420" y="446" width="160" height="44" rx="8"/><text class="th" x="500" y="461" text-anchor="middle" dominant-baseline="central">同じページ</text><text class="ts" x="500" y="477" text-anchor="middle" dominant-baseline="central">実行と同時に描画</text></g>
+<g class="box"><rect x="460" y="536" width="120" height="44" rx="8"/><text class="th" x="520" y="558" text-anchor="middle" dominant-baseline="central">ユーザー</text></g>
+<line x1="466" y1="112" x2="466" y2="228" class="arr" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<line x1="500" y1="276" x2="500" y2="300" class="arr" marker-end="url(#arrow)"/>
+<line x1="500" y1="348" x2="500" y2="372" class="arr" marker-end="url(#arrow)"/>
+<path d="M582 396 L602 396 L602 112" class="arr" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+<text class="ts" x="606" y="356">API</text>
+<line x1="500" y1="420" x2="500" y2="444" class="arr" marker-end="url(#arrow)"/>
+<line x1="500" y1="492" x2="500" y2="534" class="arr" marker-end="url(#arrow)"/>
+<text class="ts" x="508" y="522">画面を見る</text>
+<path d="M460 566 L396 566 L396 246 L418 246" class="arr" marker-end="url(#arrow)"/>
+<text class="ts" x="428" y="596" text-anchor="middle">指示</text>
+<path d="M420 262 L408 262 L408 552 L458 552" class="arr" marker-end="url(#arrow)"/>
+<text class="ts" x="433" y="546" text-anchor="middle">返答</text>
+
+<text class="ts" x="8" y="700">Atlassian の MCP サーバーはクラウドで動き、Claude Code は HTTP で直接つなぐ</text>
+<text class="ts" x="8" y="718">PC 上で動くコミュニティ製の MCP サーバーもある（例：sooperset/mcp-atlassian）</text>
+<text class="ts" x="8" y="736">WebMCP のブラウザ組み込みエージェントは Chrome 158 では未確認</text>
+<line x1="8" y1="604" x2="672" y2="604" stroke="#ddd"/>
+<text class="capn" id="stepn" x="8" y="628"></text>
+<text class="cap" id="capL" x="100" y="628"></text>
+<text class="cap" id="capR" x="390" y="628"></text>
+<g id="dots"></g>
+</svg>
+
+<script>
+// 1 ステップ = 移動 1.6 秒 + 停止 0.6 秒。左右の列は同じステップを同時に進む
+const MOVE = 1600, HOLD = 600, END = 2000;
+const L = { llm: [145,66], jira: [253,66], mcp: [253,130], cc: [145,230], user: [185,536] };
+const R = { llm: [420,66], ui: [420,230], br: [420,302], tool: [420,374], page: [420,446], user: [460,536] };
+const steps = [
+  { name: '指示',
+    l: { cap: ['ユーザーが Claude Code に指示する'], dots: [[[185,566],[121,566],[121,246],[145,246]]], hl: [L.user, L.cc] },
+    r: { cap: ['ユーザーがブラウザのエージェントに指示する'], dots: [[[460,566],[396,566],[396,246],[420,246]]], hl: [R.user, R.ui] } },
+  { name: 'ツール選択',
+    l: { cap: ['LLM がツールを選ぶ'], dots: [[[191,230],[191,110]]], hl: [L.llm] },
+    r: { cap: ['LLM がツールを選ぶ'], dots: [[[466,230],[466,110]]], hl: [R.llm] } },
+  { name: '呼び出し',
+    l: { cap: ['Claude Code が HTTP で', 'MCP サーバーのツールを呼ぶ'], dots: [[[191,110],[191,230],[299,230],[299,174]]], hl: [L.cc, L.mcp] },
+    r: { cap: ['ブラウザがページのツールを呼ぶ'], dots: [[[466,110],[466,276],[500,276],[500,374]]], hl: [R.ui, R.br, R.tool] } },
+  { name: '実行',
+    l: { cap: ['MCP サーバーが Jira を更新する', 'ユーザーは返答を待つ'], dots: [[[299,130],[299,110]]], hl: [L.mcp, L.jira] },
+    r: { cap: ['ページのツールが画面を書き換え、', 'ユーザーはその場で変化を見る'], dots: [[[500,418],[500,446]], { pts: [[500,490],[500,536]], start: 0.5 }], hl: [R.tool, R.page, R.user] } },
+  { name: '結果',
+    l: { cap: ['結果が Claude Code に返る'], dots: [[[299,110],[299,230]]], hl: [L.mcp, L.cc] },
+    r: { cap: ['結果がエージェントに返る'], dots: [[[500,374],[500,276]]], hl: [R.tool, R.br, R.ui] } },
+  { name: '返答作成',
+    l: { cap: ['LLM が返答を作る'], dots: [[[299,230],[191,230],[191,110],[191,230]]], hl: [L.llm] },
+    r: { cap: ['LLM が返答を作る'], dots: [[[500,276],[466,276],[466,110],[466,230]]], hl: [R.llm] } },
+  { name: '返答',
+    l: { cap: ['ユーザーは返答で結果を知る'], dots: [[[145,262],[133,262],[133,552],[185,552]]], hl: [L.cc, L.user] },
+    r: { cap: ['返答が届く（画面の変化は', 'ステップ 4 で見ている）'], dots: [[[420,262],[408,262],[408,552],[460,552]]], hl: [R.ui, R.user] } },
+];
+const NS = 'http://www.w3.org/2000/svg';
+const rects = [...document.querySelectorAll('rect[rx="8"]')];
+const rectAt = ([x, y]) => rects.find((r) => +r.getAttribute('x') === x && +r.getAttribute('y') === y);
+const dotsG = document.getElementById('dots');
+const setCap = (id, lines) => {
+  const t = document.getElementById(id);
+  t.innerHTML = lines.map((s, i) => `<tspan x="${t.getAttribute('x')}" dy="${i ? 18 : 0}">${s}</tspan>`).join('');
+};
+const along = (pts, f) => {
+  const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+  let d = f * seg.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < seg.length; i++) {
+    if (d <= seg[i] || i === seg.length - 1) {
+      const k = seg[i] ? Math.min(d / seg[i], 1) : 1;
+      return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k];
+    }
+    d -= seg[i];
+  }
+};
+function show(i, f) {
+  const s = steps[i];
+  document.getElementById('stepn').textContent = `${i + 1}/${steps.length} ${s.name}`;
+  setCap('capL', s.l.cap); setCap('capR', s.r.cap);
+  rects.forEach((r) => r.classList.remove('hl'));
+  [...s.l.hl, ...s.r.hl].forEach((p) => rectAt(p)?.classList.add('hl'));
+  dotsG.innerHTML = '';
+  for (const [side, color] of [[s.l, '#534AB7'], [s.r, '#0F6E56']]) {
+    side.dots.forEach((d) => {
+      const { pts, start = 0 } = Array.isArray(d) ? { pts: d } : d;
+      if (f < start) return;
+      const [x, y] = along(pts, Math.min((f - start) / (1 - start), 1));
+      const c = document.createElementNS(NS, 'circle');
+      Object.entries({ cx: x, cy: y, r: 7, fill: color, stroke: '#fff', 'stroke-width': 2 }).forEach(([k, v]) => c.setAttribute(k, v));
+      dotsG.append(c);
+    });
+  }
+}
+const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+let t0;
+function tick(now) {
+  t0 ??= now;
+  const t = now - t0, per = MOVE + HOLD;
+  const i = Math.floor(t / per);
+  if (i >= steps.length) { show(steps.length - 1, 1); if (t < steps.length * per + END) requestAnimationFrame(tick); else { t0 = undefined; requestAnimationFrame(tick); } return; }
+  show(i, ease(Math.min((t % per) / MOVE, 1)));
+  requestAnimationFrame(tick);
+}
+show(0, 0);
+window.start = () => requestAnimationFrame(tick);
+if (!location.hash.includes('manual')) window.start();
+</script>

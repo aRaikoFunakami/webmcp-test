@@ -20,6 +20,7 @@ Chrome の **WebMCP**（`document.modelContext`）で、Web ページの機能�
 | `.claude/launch.json` | デモ用サーバー（`python3 -m http.server 8765`）の起動設定 |
 | `work-log.md` | 検証の作業ログ |
 | `screenshots/` | スクリーンショットと動画 |
+| `diagrams/` | 記事の図。`mcp-vs-webmcp-flow.gif` は同じフォルダの HTML を録画したもの |
 
 ## 動かし方
 
