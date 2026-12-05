@@ -1,0 +1,51 @@
+:root { --bg:#f4f5f7; --col:#ebecf0; --card:#fff; --text:#172b4d; --muted:#5e6c84; --accent:#0c66e4; --flash:#fff3b0; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+header { display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: #fff; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0 12px 0 0; }
+#status { margin-left: auto; color: var(--muted); }
+main { display: grid; grid-template-columns: 1fr 280px; gap: 12px; padding: 12px; height: calc(100vh - 54px); }
+#board { display: grid; grid-template-columns: repeat(5, minmax(160px, 1fr)); gap: 10px; overflow: auto; }
+.col { background: var(--col); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; min-height: 0; }
+.col h2 { font-size: 13px; margin: 4px 4px 8px; display: flex; justify-content: space-between; }
+.list { overflow: auto; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.card { background: var(--card); border-radius: 6px; padding: 8px; box-shadow: 0 1px 1px #091e4240; cursor: grab; }
+.card.flash { animation: flash 2s; }
+@keyframes flash { from { background: var(--flash); } }
+.card .t { font-weight: 600; margin-bottom: 6px; }
+.tags { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
+.tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #dfe1e6; }
+.tag.bug { background: #ffd5d2; } .tag.frontend { background: #cce0ff; } .tag.backend { background: #dcfff1; } .tag.feature { background: #f3f0ff; }
+.meta { display: flex; gap: 6px; align-items: center; }
+.meta select { font: inherit; font-size: 12px; }
+.id { color: var(--muted); font-size: 11px; margin-left: auto; }
+.p1 { border-left: 4px solid #e2483d; } .p2 { border-left: 4px solid #f5cd47; } .p3 { border-left: 4px solid #8fb8f6; }
+aside { background: #fff; border-radius: 8px; padding: 8px; overflow: auto; }
+aside h2 { font-size: 13px; margin: 4px; }
+#log { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+#log li { border-bottom: 1px solid #eee; padding: 6px 4px; }
+#log code { background: #f4f5f7; padding: 0 3px; border-radius: 3px; word-break: break-all; }
+#log .err { color: #c9372c; }
+/* AI 操作の見える化: 選択 → 移動先 → 飛んでいく → 着地 */
+.card.selected { background: #e9f2ff; outline: 3px solid var(--accent); outline-offset: -3px; animation: pulse .6s ease-in-out infinite alternate; }
+@keyframes pulse { to { outline-color: #85b8ff; } }
+.col { transition: background .3s, box-shadow .3s; }
+.col.target { background: #e9f2ff; box-shadow: inset 0 0 0 3px var(--accent); }
+.col.target h2 { flex-wrap: wrap; }
+.col.target h2::after { content: '▼ ここへ移動'; flex-basis: 100%; margin-top: 4px; color: var(--accent); }
+.ghost { position: fixed; margin: 0; z-index: 1000; pointer-events: none; box-shadow: 0 14px 28px #091e4255; }
+.card.landed { animation: landed 1.2s; }
+@keyframes landed { from { background: #baf3db; } }
+.card.removing { outline: 3px solid #c9372c; }
+/* AI 操作中のロック表示。操作の遮断は header と #board の inert で行い、ここは見た目だけ */
+#lock { position: fixed; inset: 0; z-index: 900; pointer-events: none; background: #091e4259; box-shadow: inset 0 0 0 5px var(--accent); }
+#lock[hidden] { display: none; }
+.lock-panel { position: fixed; left: 50%; bottom: 24px; translate: -50%; z-index: 1001; width: min(720px, calc(100vw - 32px));
+  background: var(--text); color: #fff; border-radius: 14px; padding: 18px 24px; box-shadow: 0 12px 36px #091e4280; }
+.lock-title { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; }
+.lock-title::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: #4bce97; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+#lockStep { margin-left: auto; font-weight: normal; font-size: 15px; color: #c7d1db; }
+#lockOp { margin-top: 10px; font-size: 18px; }
+#lockTargets { margin: 8px 0 0; padding-left: 22px; font-size: 15px; line-height: 1.6; color: #dfe1e6; max-height: 140px; overflow: auto; }
+.lock-note { margin-top: 10px; font-size: 13px; color: #9fadbc; }

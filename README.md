@@ -10,6 +10,12 @@ Chrome の **WebMCP**（`document.modelContext`）で、Web ページの機能�
 |---|---|
 | `index.html` | 入門用。2 つの数を足す `add` ツールを 1 つだけ登録します |
 | `kanban.html` | 本格サンプル。5 列のカンバンに、まとめて操作できるツールを 5 つ登録します。AI の操作中は画面をロックし、選択・移動先・移動のアニメーションで何をしているかを見せます |
+| `kanban/board.js` | カードのデータと操作、入力の検証。DOM に依存しません |
+| `kanban/board.test.js` | `board.js` のテスト（`node --test kanban/board.test.js`） |
+| `kanban/ui.js` | ボードの描画と、人の操作 |
+| `kanban/effects.js` | AI 操作中のロック表示とアニメーション |
+| `kanban/webmcp.js` | WebMCP のツール定義と登録（入口） |
+| `kanban/style.css` | 見た目 |
 | `.mcp.json` | Claude Code 用の chrome-devtools-mcp の設定（WebMCP 有効・一時プロファイル） |
 | `.claude/launch.json` | デモ用サーバー（`python3 -m http.server 8765`）の起動設定 |
 | `work-log.md` | 検証の作業ログ |
