@@ -1,5 +1,5 @@
-// ボードの描画と、人の操作（プルダウン・ドラッグ&ドロップ・絞り込み）
-import { COLUMNS, PEOPLE, TAGS, PRIORITIES, cards, byId, findCards, moveCards, updateCards } from './board.js';
+// ボードの描画と、人の操作（プルダウン・ドラッグ&ドロップ・絞り込み・カードの追加）
+import { COLUMNS, PEOPLE, TAGS, PRIORITIES, cards, byId, findCards, moveCards, updateCards, createCards } from './board.js';
 
 export const $ = (s) => document.querySelector(s);
 export const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -57,3 +57,9 @@ board.addEventListener('drop', (e) => {
   render();
 });
 for (const s of ['#q', '#fAssignee', '#fTag']) $(s).addEventListener('input', render);
+$('#add').addEventListener('submit', (e) => {
+  e.preventDefault();
+  createCards([{ title: $('#newTitle').value }]);
+  $('#newTitle').value = '';
+  render();
+});
