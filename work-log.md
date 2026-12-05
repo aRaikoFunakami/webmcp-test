@@ -37,7 +37,7 @@ webmcp-test/
 
 わかったこと：
 - **ローカルで有効にする**：`chrome://flags/#enable-webmcp-testing` を Enabled にして Chrome を再起動する。
-- **API の入口**：`document.modelContext`。`navigator.modelContext` は Chrome 150 で非推奨になった。
+- **API の入口**：`document.modelContext`。WebMCP を有効にした Chrome 158 では、`navigator.modelContext` は `undefined` だった（2026-12-05 に確認）。非推奨や削除がどのバージョンで行われたかは、公式ドキュメントに記載がなく不明。
 - **ツールの登録**：`document.modelContext.registerTool({ name, description, inputSchema, execute })`
 - **ツールの削除**：`registerTool` に `{ signal }` を渡しておき、`AbortController.abort()` を呼ぶ。
 - **一覧と実行**：`getTools()` と `executeTool(tool, input)`。`input` は普通のオブジェクトで渡す。文字列化した JSON で渡す方法は Chrome 155 から非推奨。
